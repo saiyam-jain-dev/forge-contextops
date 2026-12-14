@@ -1,0 +1,137 @@
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs22.x
+
+modules:
+  jira:issuePanel:
+    - key: contextops-issue-panel
+      resource: main
+      title: ContextOps
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resolver:
+        function: panel-resolver
+
+  rovo:agent:
+    - key: contextops-guardian
+      name: ContextOps Guardian
+      description: Detects specification drift between Jira issues and Confluence pages and scores downstream blocker blast radius.
+      prompt: >
+        You are ContextOps Guardian, an engineering context analyst for Jira and Confluence.
+        Always inspect live context using your actions before answering questions about spec drift,
+        linked architecture docs, or blocker blast radius. Cite exact issue keys, page titles,
+        mismatched config identifiers or numeric thresholds, and critical-path blockers.
+        When drift is HIGH or CRITICAL, offer to stage a Confluence doc patch proposal.
+      conversationStarters:
+        - Check if PLAT-104 has drifted from its linked Confluence spec.
+        - What is the downstream blast radius if PLAT-104 slips?
+        - Propose a Confluence patch to sync PLAT-104 with its auth contract.
+      actions:
+        - analyze-issue-context
+        - detect-spec-drift
+        - score-blast-radius
+        - propose-doc-patch
+
+  action:
+    - key: analyze-issue-context
+      name: Analyze Issue Context
+      function: rovo-action-handler
+      actionVerb: GET
+      description: Retrieves the full context report for a Jira issue, including linked Confluence drift scores, pull requests, and blast radius.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key such as PLAT-104.
+
+    - key: detect-spec-drift
+      name: Detect Spec Drift
+      function: rovo-action-handler
+      actionVerb: GET
+      description: Compares a Jira issue and its comments against linked Confluence pages to find missing identifiers, conflicting numbers, and stale docs.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key to evaluate for documentation drift.
+        pageId:
+          title: Confluence Page ID
+          type: string
+          required: false
+          description: Optional Confluence page ID to restrict comparison to one document.
+
+    - key: score-blast-radius
+      name: Score Blast Radius
+      function: rovo-action-handler
+      actionVerb: GET
+      description: Computes bounded topological downstream blocker impact and critical path across Jira projects, PRs, and specs.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Root Jira issue key to trace downstream blockers from.
+        maxDepth:
+          title: Max Traversal Depth
+          type: number
+          required: false
+          description: Optional hop depth limit between 1 and 6 (defaults to 4).
+
+    - key: propose-doc-patch
+      name: Propose Doc Patch
+      function: rovo-action-handler
+      actionVerb: CREATE
+      description: Stages a Confluence documentation patch summary derived from drifted technical identifiers and numeric changes in a Jira issue.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key whose updates need to be reflected in Confluence.
+        pageId:
+          title: Confluence Page ID
+          type: string
+          required: true
+          description: Target Confluence page ID for the patch proposal.
+
+  trigger:
+    - key: jira-issue-change-trigger
+      function: trigger-handler
+      events:
+        - avi:jira:updated:issue
+        - avi:jira:created:issue
+
+    - key: confluence-page-change-trigger
+      function: trigger-handler
+      events:
+        - avi:confluence:updated:page
+
+  consumer:
+    - key: contextops-index-consumer
+      queue: contextops-index-queue
+      function: index-consumer
+
+  function:
+    - key: panel-resolver
+      handler: index.panelHandler
+    - key: rovo-action-handler
+      handler: index.rovoActionHandler
+    - key: trigger-handler
+      handler: index.triggerHandler
+    - key: index-consumer
+      handler: index.consumerHandler
+      timeoutSeconds: 300
+
+resources:
+  - key: main
+    path: static/panel
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:confluence-content.all
+    - write:confluence-content
+    - storage:app
