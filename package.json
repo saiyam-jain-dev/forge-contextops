@@ -1,0 +1,32 @@
+{
+  "name": "forge-contextops",
+  "version": "1.0.0",
+  "description": "Atlassian Forge and Rovo app for detecting Jira-to-Confluence specification drift and scoring cross-project blocker blast radius.",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/local/server.js",
+    "cli": "node src/local/cli.js",
+    "test": "node --test test/*.test.js",
+    "check": "node --check src/index.js src/core/*.js src/forge/*.js src/local/*.js static/panel/app.js"
+  },
+  "keywords": [
+    "atlassian",
+    "forge",
+    "rovo",
+    "jira",
+    "confluence",
+    "codegeist"
+  ],
+  "author": "Saiyam Jain",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@forge/api": "^6.0.0",
+    "@forge/events": "^2.1.0",
+    "@forge/kvs": "^1.0.0",
+    "@forge/resolver": "^1.6.0"
+  }
+}
