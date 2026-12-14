@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forge ContextOps</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">CO</span>
+        <div>
+          <h1>Forge ContextOps</h1>
+          <p class="subtitle">Jira-to-Confluence drift detector and blocker blast radius</p>
+        </div>
+      </div>
+      <div class="controls">
+        <label for="issue-select" class="sr-only">Select issue</label>
+        <select id="issue-select" class="select-input"></select>
+        <button id="sync-btn" class="btn btn-secondary" type="button">Re-index</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card summary-card">
+        <div class="issue-header">
+          <div>
+            <span id="issue-key-pill" class="key-pill">-</span>
+            <span id="issue-status-pill" class="status-pill">-</span>
+          </div>
+          <span id="issue-priority" class="meta-text">Priority: -</span>
+        </div>
+        <h2 id="issue-title" class="issue-title">Loading issue context...</h2>
+        <div class="metrics-row">
+          <div class="metric-box">
+            <span class="metric-label">Spec Drift Score</span>
+            <div class="metric-value-row">
+              <strong id="drift-score" class="metric-value">-</strong>
+              <span id="drift-severity" class="severity-badge">-</span>
+            </div>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Blast Radius</span>
+            <div class="metric-value-row">
+              <strong id="blast-score" class="metric-value">-</strong>
+              <span id="blast-severity" class="severity-badge">-</span>
+            </div>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Downstream Reach</span>
+            <div class="metric-value-row">
+              <strong id="impact-count" class="metric-value">-</strong>
+              <span id="cross-project-text" class="meta-text">-</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h3>Confluence Spec Drift</h3>
+          <span id="drift-count-label" class="meta-text">0 linked pages</span>
+        </div>
+        <div id="drift-list" class="stack"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h3>Downstream Blast Radius</h3>
+          <span id="critical-path-label" class="meta-text">Critical path: -</span>
+        </div>
+        <div id="blast-list" class="stack"></div>
+      </section>
+
+      <section class="card rovo-card">
+        <div class="card-header">
+          <h3>ContextOps Guardian (Rovo Agent Preview)</h3>
+          <span class="meta-text">4 Rovo actions wired</span>
+        </div>
+        <form id="rovo-form" class="rovo-form">
+          <input
+            id="rovo-input"
+            class="text-input"
+            type="text"
+            placeholder="Ask about drift, blast radius, or doc patches (e.g. What is the blast radius if PLAT-104 slips?)"
+          >
+          <button class="btn btn-primary" type="submit">Run Action</button>
+        </form>
+        <div class="quick-prompts">
+          <button class="chip" type="button" data-prompt="Check spec drift for {ISSUE}">Check spec drift</button>
+          <button class="chip" type="button" data-prompt="What is the blast radius if {ISSUE} slips?">Score blast radius</button>
+          <button class="chip" type="button" data-prompt="Propose a Confluence doc patch for {ISSUE}">Propose doc patch</button>
+        </div>
+        <pre id="rovo-output" class="rovo-output">Ready. Select an issue or run a Rovo prompt above.</pre>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
