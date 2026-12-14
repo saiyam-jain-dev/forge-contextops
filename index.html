@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forge ContextOps</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <p>Interactive sample with fictional tickets. Changes stay in this tab. The Forge installation runs inside Jira.</p><header>
+      <div class="brand">
+        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+          <rect width="34" height="34" rx="9" fill="#1555ca"/>
+          <path d="M9 10h7l6 14h3M9 24h7l6-14h3" stroke="white" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          <circle cx="9" cy="24" r="3" fill="#8ceee2"/>
+        </svg>
+        <h1>Forge ContextOps</h1>
+        <span id="mode"></span>
+      </div>
+      <div class="controls">
+        <select id="issue-select" aria-label="Select issue" hidden></select>
+        <button id="sync-btn" type="button">Refresh</button>
+      </div>
+    </header>
+    <p id="notice" role="status">Reading issue links...</p>
+    <main id="report" hidden>
+      <section class="summary">
+        <div class="key-row">
+          <strong id="issue-key-pill"></strong>
+          <span id="issue-status-pill"></span>
+          <span id="issue-priority"></span>
+        </div>
+        <h2 id="issue-title"></h2>
+        <div class="metrics">
+          <div><span>Specification drift</span><div><strong id="drift-score"></strong><span id="drift-severity"></span></div></div>
+          <div><span>Blocker impact</span><div><strong id="blast-score"></strong><span id="blast-severity"></span></div></div>
+          <div><span>Downstream issues</span><div><strong id="impact-count"></strong><span id="cross-project-text"></span></div></div>
+        </div>
+      </section>
+      <div class="grid">
+        <section class="card">
+          <div class="heading"><h3>Confluence review</h3><span id="drift-count-label"></span></div>
+          <div id="drift-list"></div>
+        </section>
+        <section class="card">
+          <div class="heading">
+            <h3>What could slip?</h3>
+            <select id="depth" aria-label="Trace downstream links">
+              <option value="1">Direct links</option>
+              <option value="2">Up to 2 hops</option>
+              <option value="4" selected>Up to 4 hops</option>
+              <option value="6">Up to 6 hops</option>
+            </select>
+          </div>
+          <div id="blast-list"></div>
+        </section>
+      </div>
+      <section class="card" id="rovo" hidden>
+        <div class="heading"><h3>ContextOps Guardian</h3><span>Local action preview</span></div>
+        <form id="rovo-form">
+          <input id="rovo-input" aria-label="Question about an issue" required placeholder="Which tickets depend on this issue?">
+          <button class="primary" type="submit">Run action</button>
+        </form>
+        <div class="actions">
+          <button type="button" data-prompt="Check spec drift for">Check spec drift</button>
+          <button type="button" data-prompt="What is the impact of">Score impact</button>
+          <button type="button" data-prompt="Propose a doc patch for">Draft a correction</button>
+        </div>
+        <p id="rovo-output" role="status">This preview routes keywords to the same actions as the Forge agent.</p>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="./sample.js"></script>
+</body>
+</html>
