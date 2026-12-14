@@ -53,25 +53,8 @@ function sendJson(res, status, payload) {
   res.end(body);
 }
 
-/**
- * Lightweight natural-language intent router for local Rovo Guardian preview.
- */
-export function routeRovoPrompt(prompt = '', fallbackIssueKey = 'PLAT-104') {
-  const keyMatch = prompt.match(/\b([A-Z]{2,10}-\d+)\b/);
-  const issueKey = keyMatch ? keyMatch[1] : fallbackIssueKey;
-  const lower = prompt.toLowerCase();
-
-  if (lower.includes('patch') || lower.includes('sync') || lower.includes('update doc')) {
-    return { actionKey: 'propose-doc-patch', inputs: { issueKey } };
-  }
-  if (lower.includes('blast') || lower.includes('impact') || lower.includes('slip') || lower.includes('block')) {
-    return { actionKey: 'score-blast-radius', inputs: { issueKey } };
-  }
-  if (lower.includes('drift') || lower.includes('stale') || lower.includes('spec')) {
-    return { actionKey: 'detect-spec-drift', inputs: { issueKey } };
-  }
-  return { actionKey: 'analyze-issue-context', inputs: { issueKey } };
-}
+import { routeRovoPrompt } from './routePrompt.js';
+export { routeRovoPrompt };
 
 export function createPreviewContext() {
   const liveClient = createAtlassianEnvClient();
@@ -101,6 +84,9 @@ export function createPreviewContext() {
 
 export function createPreviewServer(ctx = createPreviewContext()) {
   const server = http.createServer(async (req, res) => {
+    if (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) {
+      return sendJson(res, 403, { error: 'Open the preview directly in this browser.' });
+    }
     const url = new URL(req.url || '/', 'http://localhost');
     const pathname = url.pathname;
 
@@ -132,13 +118,20 @@ export function createPreviewServer(ctx = createPreviewContext()) {
           const routed = routeRovoPrompt(body.prompt, body.issueKey || 'PLAT-104');
           if (routed.actionKey === 'propose-doc-patch' && !routed.inputs.pageId) {
             const analysis = await ctx.service.analyzeIssue(routed.inputs.issueKey);
-            routed.inputs.pageId = analysis.linkedPages?.[0]?.id || '';
+            const candidate = analysis.drift?.reports.find(item => item.suggestedPatch);
+            if (!candidate) return sendJson(res, 400, { error: 'No linked page needs a specific change.' });
+            routed.inputs.pageId = candidate.pageId;
           }
           const result = await ctx.rovoAction(routed);
           return sendJson(res, result.ok ? 200 : 400, { routed, ...result });
         }
         const result = await ctx.rovoAction(body);
         return sendJson(res, result.ok ? 200 : 400, result);
+      }
+
+      if (req.method === 'POST' && pathname === '/api/patch') {
+        const { issueKey, pageId, expectedSummary } = await readBody(req);
+        return sendJson(res, 200, await ctx.service.proposeDocPatch({ issueKey, pageId, expectedSummary }));
       }
 
       if (req.method === 'POST' && pathname === '/api/events/simulate') {
@@ -190,7 +183,7 @@ export function createPreviewServer(ctx = createPreviewContext()) {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const port = Number(process.env.PORT || 4173);
+  const port = Number(process.env.PORT || 4174);
   const ctx = createPreviewContext();
   await ctx.service.syncWorkspace();
   const server = createPreviewServer(ctx);

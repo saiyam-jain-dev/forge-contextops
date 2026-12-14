@@ -8,7 +8,9 @@
     "start": "node src/local/server.js",
     "cli": "node src/local/cli.js",
     "test": "node --test test/*.test.js",
-    "check": "node --check src/index.js src/core/*.js src/forge/*.js src/local/*.js static/panel/app.js"
+    "check": "node scripts/check.js",
+    "build": "node scripts/build.js",
+    "verify": "npm run build && npm run check && npm test"
   },
   "keywords": [
     "atlassian",
@@ -24,9 +26,14 @@
     "node": ">=22.0.0"
   },
   "dependencies": {
-    "@forge/api": "^6.0.0",
-    "@forge/events": "^2.1.0",
-    "@forge/kvs": "^1.0.0",
-    "@forge/resolver": "^1.6.0"
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "^7.5.0",
+    "@forge/kvs": "^2.1.4",
+    "@forge/resolver": "^2.0.2"
+  },
+  "devDependencies": {
+    "@forge/manifest": "^13.10.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0"
   }
 }

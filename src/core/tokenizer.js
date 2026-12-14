@@ -25,7 +25,7 @@ const CHANGE_CUES = [
   'no longer'
 ];
 
-const UNIT_PATTERN = /\b([a-zA-Z_][a-zA-Z0-9_-]{1,30})?\s*(?:=|:|to|at|of|is|are|was|were)?\s*(\d+(?:\.\d+)?)\s*(ms|s|sec|secs|seconds|min|mins|minutes|h|hr|hrs|hours|kb|mb|gb|req\/min|req\/s|rps|%|days)\b/gi;
+const UNIT_PATTERN = /\b([a-zA-Z_][a-zA-Z0-9_-]{1,30})?\s*(?:=|:|to|at|of|is|are|was|were)?\s*(\d+(?:\.\d+)?)\s*(ms|s|sec|secs|seconds|min|mins|minutes|h|hr|hrs|hours|kb|mb|gb|req\/min|req\/s|rps|%|days)(?![a-z0-9_])/gi;
 const ENDPOINT_PATTERN = /(?:^|[\s(`'"])(\/[a-zA-Z0-9._-]+(?:\/[a-zA-Z0-9.{}:_-]+)*)/g;
 const CONST_IDENT_PATTERN = /\b[A-Z][A-Z0-9]{1,}(?:_[A-Z0-9]+)+\b/g;
 const CAMEL_IDENT_PATTERN = /\b[a-z]+[A-Z][a-zA-Z0-9]{2,}\b/g;
@@ -185,5 +185,5 @@ export function extractNumericClaims(rawText) {
 export function extractChangeCues(rawText) {
   const lower = stripMarkup(rawText).toLowerCase();
   if (!lower) return [];
-  return CHANGE_CUES.filter((cue) => lower.includes(cue));
+  return CHANGE_CUES.filter(cue => new RegExp(`\\b${cue}\\b`).test(lower));
 }

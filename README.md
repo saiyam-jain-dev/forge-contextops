@@ -1,69 +1,48 @@
 # Forge ContextOps
 
-Forge ContextOps is an Atlassian Forge and Rovo application built for Codegeist 2026. It flags specification drift between Jira issues and linked Confluence pages, and scores downstream blocker blast radius across Jira projects and open pull requests.
+[Try the interactive sample](https://saiyam-jain-dev.github.io/forge-contextops/)
 
-## Why I built this
+A Jira ticket changes a timeout from five seconds to fifteen. The Confluence contract still says five. ContextOps puts those values side by side and shows which tickets depend on the change. Reviewers can save a private correction before anyone edits the page.
 
-During sprint work, API endpoints, timeout thresholds, and config keys change inside Jira descriptions and comments while the linked Confluence contract stays untouched. Reviewers merge pull requests against stale docs, and a slipped ticket blocks teams in other projects without any warning inside the issue view.
+## Try the sample
 
-Running a full Confluence crawl inside a Jira panel resolver does not work on Forge because interactive modules time out at 25 seconds and `@forge/kvs` caps transactions at 25 operations and 4 MB. To stay within those limits, I separated indexing from reads: Jira and Confluence triggers enqueue incremental updates onto a Forge async queue, while the issue panel and Rovo actions read pre-sharded graph and TF-IDF records directly.
+Open PLAT-104 and compare the timeout in the two sources. Five tickets sit downstream. Choose **Direct links** to narrow the list to three. Save a draft, then edit the sample page and recheck it. If the underlying suggestion changes, the old draft disappears from the current report.
 
-## What it does
+The sample runs in the browser with fictional data. Reload to reset it. The action buttons use keyword matching to exercise the review logic. In Jira, the issue panel uses the Forge bridge and ContextOps Guardian exposes four Rovo actions.
 
-1. Detects specification drift by combining incremental TF-IDF cosine similarity with structured extraction of endpoints (`/v2/sessions`), environment keys (`SESSION_TTL_SEC`), semantic versions, numeric SLA conflicts (`5s` vs `15s`), temporal lag, and deprecation cues.
-2. Computes a bounded topological blast radius (`maxDepth = 4`, `maxNodes = 60`) over `BLOCKS`, `IMPLEMENTS`, and `SPECIFIES` edges so cycles cannot hang and downstream impact stays weighted by priority, open status, and drift severity.
-3. Exposes four Rovo actions under `contextops-guardian` (`analyze-issue-context`, `detect-spec-drift`, `score-blast-radius`, `propose-doc-patch`) alongside a Jira issue panel UI and a Confluence doc patch staging flow.
+## Run locally
 
-Details on data schemas, KVS sharding, and rate-limit backoff live in [docs/SDLC_DESIGN.md](docs/SDLC_DESIGN.md).
+Use Node.js 22 and npm.
 
-## Running locally without cloud deploy
-
-Requires Node.js 22 or newer. No external npm install is needed for the local harness or test suite.
-
-Start the interactive Jira panel preview and Rovo prompt console on `http://127.0.0.1:4173`:
-
-```bash
+```sh
+npm ci
+npm run verify
 npm start
 ```
 
-Run the CLI against the sample multi-project workspace (`PLAT`, `CORE`, `BILL`, `MOBILE`, `OPS`):
+Open http://127.0.0.1:4174. The local server keeps its workspace in memory. Verification builds both interfaces, checks the Forge manifest and handler exports, and runs the tests.
 
-```bash
-node src/local/cli.js overview
-node src/local/cli.js analyze PLAT-104
-node src/local/cli.js drift PLAT-104
-node src/local/cli.js blast PLAT-104
-node src/local/cli.js patch PLAT-104 conf-1001
-```
+## Install in Jira
 
-To point the local server or CLI at a real Atlassian Cloud site instead of the built-in fixture, set these environment variables before starting:
+Use a development site where you can install apps. Jira is required. Connect Confluence on the same site for document comparisons. Install the [Forge CLI](https://developer.atlassian.com/platform/forge/getting-started/) and sign in. Register once if the manifest still has the all-zero app ID.
 
-```bash
-export ATLASSIAN_BASE_URL="https://your-site.atlassian.net"
-export ATLASSIAN_EMAIL="you@example.com"
-export ATLASSIAN_API_TOKEN="your-api-token"
-```
-
-## Deploying to Atlassian Forge
-
-The app targets the `nodejs22.x` Forge runtime in `manifest.yml`. Install dependencies, register your app ID, and deploy to an Atlassian developer site:
-
-```bash
-npm install
+```sh
+forge login
 forge register
+npm run build
+forge lint
 forge deploy
 forge install
 ```
 
-## Tests
+Choose the development site and Jira. Connect Confluence and approve the requested read permissions. Open an issue with a link to a Confluence page on the same site and choose **ContextOps**. For a quick test, use a page with a five-second timeout and an issue specifying fifteen seconds. Link another issue with **blocks**. Check the comparison, the dependent ticket and the draft. Ask ContextOps Guardian which issues depend on the current ticket.
 
-Run syntax checks and the 20 automated unit, integration, and HTTP preview tests:
+For a shareable installation, deploy the tested app with `forge deploy -e production`. Follow [Atlassian's sharing instructions](https://developer.atlassian.com/platform/forge/distribute-your-apps/#start-sharing-your-app) and test the installation link on a second site. The public sample is separate from the installer.
 
-```bash
-npm run check
-npm test
-```
+## What the app reads
 
-## License
+Forge requests Jira and Confluence content with the viewer's permissions. A review reads at most 12 issues and four linked pages. It reports inaccessible sources and truncation. An unchecked document has no score.
 
-MIT. See [LICENSE](LICENSE).
+Issue content stays in memory during the invocation. Forge storage keeps private drafts under a key scoped to the viewer. Saving a draft leaves Confluence unchanged. The priority and drift scores help reviewers decide what to read first.
+
+[MIT license](LICENSE)

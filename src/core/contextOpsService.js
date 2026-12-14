@@ -206,11 +206,12 @@ export class ContextOpsService {
 
     const neighborhood = graph.getIssueNeighborhood(issueKey);
     if (!neighborhood.issue) {
-      return { found: false, issueKey, reports: [], maxDriftScore: 0, severity: 'ALIGNED' };
+      return { found: false, issueKey, reports: [], maxDriftScore: 0, severity: 'UNCHECKED' };
     }
 
-    const candidatePages = pageId
-      ? neighborhood.pages.filter((p) => p.id === pageId)
+    const target = /^\d+$/.test(pageId) ? `conf-${pageId}` : pageId;
+    const candidatePages = target
+      ? neighborhood.pages.filter((p) => p.id === target)
       : neighborhood.pages;
 
     const reports = candidatePages
@@ -218,7 +219,7 @@ export class ContextOpsService {
       .sort((a, b) => b.score - a.score);
 
     const maxDriftScore = reports.length > 0 ? reports[0].score : 0;
-    const severity = reports.length > 0 ? reports[0].severity : 'ALIGNED';
+    const severity = reports.length > 0 ? reports[0].severity : 'UNCHECKED';
 
     if (reports.length > 0) {
       const cacheEntries = reports.map((r) => ({
@@ -281,7 +282,7 @@ export class ContextOpsService {
     const stagedPatches = [];
     for (const report of driftResult.reports) {
       const patch = await this.storage.get(`patch:${issueKey}:${report.pageId}`);
-      if (patch) stagedPatches.push(patch);
+      if (patch && patch.summary === report.suggestedPatch) stagedPatches.push(patch);
     }
 
     return {
@@ -298,11 +299,13 @@ export class ContextOpsService {
       },
       blastRadius,
       stagedPatches,
+      warnings: [...(this.workspace.warnings || [])],
       analyzedAt: this.now()
     };
   }
 
-  async proposeDocPatch({ issueKey, pageId, applyComment = false }) {
+  async proposeDocPatch({ issueKey, pageId, applyComment = false, expectedSummary }) {
+    if (!pageId) return { staged: false, reason: 'Choose a linked page first.' };
     const drift = await this.detectSpecDrift({ issueKey, pageId });
     if (!drift.found || drift.reports.length === 0) {
       return {
@@ -312,8 +315,16 @@ export class ContextOpsService {
     }
 
     const report = drift.reports[0];
-    const patchSummary = report.suggestedPatch ||
-      `Verified alignment between ${issueKey} and "${report.pageTitle}" (drift score ${report.score}/100).`;
+    pageId = report.pageId;
+    const patchSummary = report.suggestedPatch;
+    if (!patchSummary) return { staged: false, reason: 'No specific change to propose.' };
+    if (expectedSummary !== undefined && expectedSummary !== patchSummary) {
+      return { staged: false, reason: 'The evidence changed. Refresh the report and review the new draft.' };
+    }
+    if (applyComment) {
+      if (!this.workspace.addPageNote) return { staged: false, reason: 'This workspace is read-only.' };
+      await this.workspace.addPageNote(pageId, patchSummary);
+    }
 
     const patchRecord = {
       id: `patch:${issueKey}:${pageId}`,
@@ -330,10 +341,6 @@ export class ContextOpsService {
     };
 
     await this.storage.set(patchRecord.id, patchRecord);
-
-    if (applyComment && typeof this.workspace.addPageNote === 'function') {
-      await this.workspace.addPageNote(pageId, patchSummary);
-    }
 
     return {
       staged: true,

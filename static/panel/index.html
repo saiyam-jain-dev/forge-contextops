@@ -8,95 +8,69 @@
 </head>
 <body>
   <div class="app-shell">
-    <header class="topbar">
+    <header>
       <div class="brand">
-        <span class="brand-badge">CO</span>
-        <div>
-          <h1>Forge ContextOps</h1>
-          <p class="subtitle">Jira-to-Confluence drift detector and blocker blast radius</p>
-        </div>
+        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+          <rect width="34" height="34" rx="9" fill="#1555ca"/>
+          <path d="M9 10h7l6 14h3M9 24h7l6-14h3" stroke="white" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          <circle cx="9" cy="24" r="3" fill="#8ceee2"/>
+        </svg>
+        <h1>Forge ContextOps</h1>
+        <span id="mode"></span>
       </div>
       <div class="controls">
-        <label for="issue-select" class="sr-only">Select issue</label>
-        <select id="issue-select" class="select-input"></select>
-        <button id="sync-btn" class="btn btn-secondary" type="button">Re-index</button>
+        <select id="issue-select" aria-label="Select issue" hidden></select>
+        <button id="sync-btn" type="button">Refresh</button>
       </div>
     </header>
-
-    <main class="grid">
-      <section class="card summary-card">
-        <div class="issue-header">
-          <div>
-            <span id="issue-key-pill" class="key-pill">-</span>
-            <span id="issue-status-pill" class="status-pill">-</span>
-          </div>
-          <span id="issue-priority" class="meta-text">Priority: -</span>
+    <p id="notice" role="status">Reading issue links...</p>
+    <main id="report" hidden>
+      <section class="summary">
+        <div class="key-row">
+          <strong id="issue-key-pill"></strong>
+          <span id="issue-status-pill"></span>
+          <span id="issue-priority"></span>
         </div>
-        <h2 id="issue-title" class="issue-title">Loading issue context...</h2>
-        <div class="metrics-row">
-          <div class="metric-box">
-            <span class="metric-label">Spec Drift Score</span>
-            <div class="metric-value-row">
-              <strong id="drift-score" class="metric-value">-</strong>
-              <span id="drift-severity" class="severity-badge">-</span>
-            </div>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">Blast Radius</span>
-            <div class="metric-value-row">
-              <strong id="blast-score" class="metric-value">-</strong>
-              <span id="blast-severity" class="severity-badge">-</span>
-            </div>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">Downstream Reach</span>
-            <div class="metric-value-row">
-              <strong id="impact-count" class="metric-value">-</strong>
-              <span id="cross-project-text" class="meta-text">-</span>
-            </div>
-          </div>
+        <h2 id="issue-title"></h2>
+        <div class="metrics">
+          <div><span>Specification drift</span><div><strong id="drift-score"></strong><span id="drift-severity"></span></div></div>
+          <div><span>Blocker impact</span><div><strong id="blast-score"></strong><span id="blast-severity"></span></div></div>
+          <div><span>Downstream issues</span><div><strong id="impact-count"></strong><span id="cross-project-text"></span></div></div>
         </div>
       </section>
-
-      <section class="card">
-        <div class="card-header">
-          <h3>Confluence Spec Drift</h3>
-          <span id="drift-count-label" class="meta-text">0 linked pages</span>
-        </div>
-        <div id="drift-list" class="stack"></div>
-      </section>
-
-      <section class="card">
-        <div class="card-header">
-          <h3>Downstream Blast Radius</h3>
-          <span id="critical-path-label" class="meta-text">Critical path: -</span>
-        </div>
-        <div id="blast-list" class="stack"></div>
-      </section>
-
-      <section class="card rovo-card">
-        <div class="card-header">
-          <h3>ContextOps Guardian (Rovo Agent Preview)</h3>
-          <span class="meta-text">4 Rovo actions wired</span>
-        </div>
-        <form id="rovo-form" class="rovo-form">
-          <input
-            id="rovo-input"
-            class="text-input"
-            type="text"
-            placeholder="Ask about drift, blast radius, or doc patches (e.g. What is the blast radius if PLAT-104 slips?)"
-          >
-          <button class="btn btn-primary" type="submit">Run Action</button>
+      <div class="grid">
+        <section class="card">
+          <div class="heading"><h3>Confluence review</h3><span id="drift-count-label"></span></div>
+          <div id="drift-list"></div>
+        </section>
+        <section class="card">
+          <div class="heading">
+            <h3>What could slip?</h3>
+            <select id="depth" aria-label="Trace downstream links">
+              <option value="1">Direct links</option>
+              <option value="2">Up to 2 hops</option>
+              <option value="4" selected>Up to 4 hops</option>
+              <option value="6">Up to 6 hops</option>
+            </select>
+          </div>
+          <div id="blast-list"></div>
+        </section>
+      </div>
+      <section class="card" id="rovo" hidden>
+        <div class="heading"><h3>ContextOps Guardian</h3><span>Local action preview</span></div>
+        <form id="rovo-form">
+          <input id="rovo-input" aria-label="Question about an issue" required placeholder="Which tickets depend on this issue?">
+          <button class="primary" type="submit">Run action</button>
         </form>
-        <div class="quick-prompts">
-          <button class="chip" type="button" data-prompt="Check spec drift for {ISSUE}">Check spec drift</button>
-          <button class="chip" type="button" data-prompt="What is the blast radius if {ISSUE} slips?">Score blast radius</button>
-          <button class="chip" type="button" data-prompt="Propose a Confluence doc patch for {ISSUE}">Propose doc patch</button>
+        <div class="actions">
+          <button type="button" data-prompt="Check spec drift for">Check spec drift</button>
+          <button type="button" data-prompt="What is the impact of">Score impact</button>
+          <button type="button" data-prompt="Propose a doc patch for">Draft a correction</button>
         </div>
-        <pre id="rovo-output" class="rovo-output">Ready. Select an issue or run a Rovo prompt above.</pre>
+        <p id="rovo-output" role="status">This preview routes keywords to the same actions as the Forge agent.</p>
       </section>
     </main>
   </div>
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./local.js"></script>
 </body>
 </html>

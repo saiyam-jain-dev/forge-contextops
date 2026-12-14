@@ -178,16 +178,16 @@ function buildSuggestedPatch(issue, page, missingIdentifiers, numericConflicts, 
     return null;
   }
   const lines = [
-    `Sync update from ${issue.key || issue.id} (${issue.summary || issue.title}) to "${page.title}":`
+    `Review "${page.title}" against ${issue.key || issue.id}.`
   ];
   if (missingIdentifiers.length) {
-    lines.push(`- Add or update references for: ${missingIdentifiers.join(', ')}`);
+    lines.push(`- Check missing references to ${missingIdentifiers.join(', ')}`);
   }
   for (const c of numericConflicts) {
-    lines.push(`- Update ${c.context} from ${c.pageValue} to ${c.issueValue}`);
+    lines.push(`- Confirm ${c.context}. Confluence says ${c.pageValue}, Jira says ${c.issueValue}.`);
   }
   if (changeCues.length) {
-    lines.push(`- Document breaking/migration behavior (${changeCues.join(', ')})`);
+    lines.push(`- Check migration notes for these terms (${changeCues.join(', ')}).`);
   }
   return lines.join('\n');
 }
